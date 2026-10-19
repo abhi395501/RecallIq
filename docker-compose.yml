@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: recalliq-postgres
+    environment:
+      POSTGRES_DB: recalliq
+      POSTGRES_USER: recalliq_user
+      POSTGRES_PASSWORD: local_dev_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - recalliq_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recalliq_user -d recalliq"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  recalliq_data:
