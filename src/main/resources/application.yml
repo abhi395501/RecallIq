@@ -1,11 +1,11 @@
 server:
-  port: 8086
+  port: ${PORT:8086}
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5433/recalliq
-    username: recalliq_user
-    password: ${DB_PASSWORD:local_dev_password}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5433}/${PGDATABASE:recalliq}}
+    username: ${SPRING_DATASOURCE_USERNAME:${PGUSER:recalliq_user}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${PGPASSWORD:${DB_PASSWORD:local_dev_password}}}
 
   sql:
     init:
