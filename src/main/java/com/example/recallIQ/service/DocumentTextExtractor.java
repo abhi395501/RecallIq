@@ -27,6 +27,8 @@ import org.springframework.stereotype.Component;
 public class DocumentTextExtractor {
 
     private static final int MAX_ODT_CONTENT_SIZE = 20 * 1024 * 1024;
+    private static final String TEXT_NAMESPACE =
+            "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
 
     public String extract(byte[] bytes, String filename)
             throws IOException {
@@ -91,7 +93,7 @@ public class DocumentTextExtractor {
                 }
 
                 SAXParserFactory parserFactory = SAXParserFactory.newInstance();
-                parserFactory.setNamespaceAware(false);
+                parserFactory.setNamespaceAware(true);
                 parserFactory.setXIncludeAware(false);
                 parserFactory.setFeature(
                         XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -131,14 +133,15 @@ public class DocumentTextExtractor {
                 String qualifiedName,
                 Attributes attributes) {
 
-            switch (qualifiedName) {
-                case "text:p", "text:h" -> {
+            switch (localName) {
+                case "p", "h" -> {
                     appendParagraphBreak();
                     textBlockDepth++;
                 }
-                case "text:line-break" -> text.append('\n');
-                case "text:tab" -> text.append('\t');
-                case "text:s" -> appendSpaces(attributes.getValue("text:c"));
+                case "line-break" -> text.append('\n');
+                case "tab" -> text.append('\t');
+                case "s" -> appendSpaces(
+                        attributes.getValue(TEXT_NAMESPACE, "c"));
                 default -> {
                 }
             }
@@ -157,8 +160,7 @@ public class DocumentTextExtractor {
                 String localName,
                 String qualifiedName) {
 
-            if ("text:p".equals(qualifiedName)
-                    || "text:h".equals(qualifiedName)) {
+            if ("p".equals(localName) || "h".equals(localName)) {
                 textBlockDepth--;
                 if (textBlockDepth == 0) {
                     appendParagraphBreak();

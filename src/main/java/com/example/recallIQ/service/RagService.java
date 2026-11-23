@@ -2,6 +2,7 @@ package com.example.recallIQ.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,9 +29,9 @@ public class RagService {
         this.answerGenerator = answerGenerator;
     }
 
-    public Map<String, Object> ask(String question) {
+    public Map<String, Object> ask(String question, UUID workspaceId) {
 
-        List<Document> passages = passageRetriever.retrieve(question);
+        List<Document> passages = passageRetriever.retrieve(question, workspaceId);
         if (passages == null || passages.isEmpty()) {
             logger.info("No semantic passages found for a {}-character question",
                     question.length());

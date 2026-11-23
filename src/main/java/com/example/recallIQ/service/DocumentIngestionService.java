@@ -12,12 +12,11 @@ import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class DocumentIngestionService {
-
-    private static final long MAX_FILE_SIZE = 10L * 1024 * 1024;
 
     private final DocumentTextExtractor textExtractor;
     private final TextChunker textChunker;
@@ -36,10 +35,12 @@ public class DocumentIngestionService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public Map<String, Object> ingest(MultipartFile file)
+    @Transactional
+    public Map<String, Object> ingest(MultipartFile file, Workspace workspace)
             throws IOException {
 
         validate(file);
+        enforceWorkspaceLimit(workspace);
 
         String filename = sanitizeFilename(file.getOriginalFilename());
 
@@ -75,6 +76,7 @@ public class DocumentIngestionService {
             metadata.put("filename", filename);
             metadata.put("chunkIndex", i);
             metadata.put("source", filename);
+            metadata.put("workspaceId", workspace.id().toString());
 
             Document chunkDocument =
                     new Document(chunks.get(i), metadata);
@@ -89,14 +91,16 @@ public class DocumentIngestionService {
         // Step 5: Store document-level information for the library UI.
         jdbcTemplate.update("""
                 INSERT INTO knowledge_document
-                    (id, filename, content_type, size_bytes, chunk_count)
-                VALUES (?, ?, ?, ?, ?)
+                    (id, filename, content_type, size_bytes, chunk_count,
+                     workspace_id)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 documentId,
                 filename,
                 file.getContentType(),
                 file.getSize(),
-                chunks.size()
+                chunks.size(),
+                workspace.id()
         );
 
         // Step 6: Return upload information.
@@ -116,12 +120,39 @@ public class DocumentIngestionService {
                     "Please upload a non-empty file.");
         }
 
-        if (file.getSize() > MAX_FILE_SIZE) {
+        if (file.getSize() > WorkspaceService.MAX_FILE_SIZE_BYTES) {
             throw new IllegalArgumentException(
                     "Maximum file size is 10 MB.");
         }
 
         sanitizeFilename(file.getOriginalFilename());
+    }
+
+    private void enforceWorkspaceLimit(Workspace workspace) {
+
+        if (workspace.role() == Workspace.Role.PUBLIC) {
+            jdbcTemplate.queryForObject("""
+                    SELECT id
+                    FROM recalliq_workspace
+                    WHERE id = ?
+                    FOR UPDATE
+                    """,
+                    UUID.class,
+                    workspace.id());
+
+            Long documentCount = jdbcTemplate.queryForObject("""
+                    SELECT COUNT(*)
+                    FROM knowledge_document
+                    WHERE workspace_id = ?
+                    """,
+                    Long.class,
+                    workspace.id());
+            if (documentCount >= WorkspaceService.PUBLIC_MAX_FILES) {
+                throw new WorkspaceLimitException(
+                        "You are exceeding the permitted limit for your role. "
+                        + "Public workspaces allow a maximum of 3 files.");
+            }
+        }
     }
 
     private String sanitizeFilename(String originalFilename) {

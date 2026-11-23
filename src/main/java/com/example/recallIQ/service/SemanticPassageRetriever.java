@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,7 +33,7 @@ public class SemanticPassageRetriever implements PassageRetriever {
     }
 
     @Override
-    public List<Document> retrieve(String question) {
+    public List<Document> retrieve(String question, UUID workspaceId) {
 
         boolean broadQuestion = isBroadQuestion(question);
         int topK = broadQuestion ? BROAD_TOP_K : FOCUSED_TOP_K;
@@ -40,6 +41,7 @@ public class SemanticPassageRetriever implements PassageRetriever {
                 .query(question)
                 .topK(topK)
                 .similarityThreshold(SIMILARITY_THRESHOLD)
+                .filterExpression("workspaceId == '" + workspaceId + "'")
                 .build();
 
         List<Document> candidates = vectorStore.similaritySearch(request);

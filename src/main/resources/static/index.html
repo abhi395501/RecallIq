@@ -247,6 +247,37 @@
 
         .top-status .status-dot { width: 6px; height: 6px; }
 
+        .workspace-controls {
+            display: flex;
+            max-width: 75%;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            color: #53625a;
+            font-size: 11px;
+        }
+
+        .workspace-status { text-align: right; }
+        .workspace-controls button {
+            padding: 7px 10px;
+            border: 1px solid #cbd4ca;
+            border-radius: 4px;
+            background: white;
+            color: var(--pine-deep);
+            cursor: pointer;
+            font: inherit;
+        }
+
+        .admin-login-form { display: flex; flex-wrap: wrap; gap: 6px; }
+        .admin-login-form[hidden] { display: none; }
+        .admin-login-form input {
+            width: 126px;
+            padding: 7px 8px;
+            border: 1px solid #cbd4ca;
+            border-radius: 4px;
+            font: inherit;
+        }
+
         .workspace {
             display: flex;
             width: min(100%, 1080px);
@@ -590,6 +621,9 @@
             .document-list { max-height: 170px; }
             .sidebar-footer { margin-top: 14px; padding-top: 10px; }
             .topbar { min-height: 49px; padding: 0 18px; }
+            .workspace-controls { max-width: 72%; gap: 5px; font-size: 9px; }
+            .admin-login-form { justify-content: flex-end; }
+            .admin-login-form input { width: 105px; }
             .workspace { min-height: 70vh; padding: 29px 18px 20px; }
             h1 { font-size: 28px; }
             .intro-row { align-items: flex-start; flex-direction: column; gap: 12px; }
@@ -622,14 +656,14 @@
             <div class="upload-zone" id="upload-zone">
                 <div class="upload-symbol" aria-hidden="true">+</div>
                 <strong>Drop a document here</strong>
-                <span>PDF, DOCX, ODT, TXT or Markdown · 10 MB each</span>
+                <span id="upload-policy">PDF, DOCX, ODT, TXT or Markdown · 10 MB each</span>
                 <button class="upload-button" id="choose-file" type="button">Choose files</button>
                 <input id="file-input" type="file" accept=".pdf,.docx,.odt,.txt,.md,.markdown" multiple>
             </div>
         </section>
 
         <section class="side-section">
-            <div class="section-heading"><span>Indexed files</span></div>
+            <div class="section-heading"><span>Latest file</span></div>
             <div class="document-list" id="document-list" aria-live="polite">
                 <div class="side-empty">Loading documents...</div>
             </div>
@@ -641,7 +675,18 @@
     <main class="main-panel">
         <header class="topbar">
             <div class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>Ask your library</strong></div>
-            <div class="top-status"><span class="status-dot" aria-hidden="true"></span>Ready</div>
+            <div class="workspace-controls">
+                <div class="workspace-status" id="workspace-status">Loading workspace...</div>
+                <button id="admin-toggle" type="button">Admin sign in</button>
+                <form class="admin-login-form" id="admin-login-form" hidden>
+                    <label class="sr-only" for="admin-username">Admin username</label>
+                    <input id="admin-username" name="username" autocomplete="username" placeholder="Admin username" required>
+                    <label class="sr-only" for="admin-password">Admin password</label>
+                    <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+                    <button id="admin-submit" type="submit">Sign in</button>
+                </form>
+                <button id="admin-logout" type="button" hidden>Sign out</button>
+            </div>
         </header>
 
         <section class="workspace">
@@ -705,8 +750,21 @@
     const questionInput = document.getElementById("question-input");
     const askButton = document.getElementById("ask-button");
     const answerArea = document.getElementById("answer-area");
+    const initialEmptyState = document.getElementById("empty-state").cloneNode(true);
     const toast = document.getElementById("toast");
+    const workspaceStatus = document.getElementById("workspace-status");
+    const uploadPolicy = document.getElementById("upload-policy");
+    const adminToggle = document.getElementById("admin-toggle");
+    const adminLoginForm = document.getElementById("admin-login-form");
+    const adminLogout = document.getElementById("admin-logout");
+    const adminUsername = document.getElementById("admin-username");
+    const adminPassword = document.getElementById("admin-password");
     let toastTimer;
+    let workspaceRole = "PUBLIC";
+
+    function clearChatHistory() {
+        answerArea.replaceChildren(initialEmptyState.cloneNode(true));
+    }
 
     function showToast(message, isError = false) {
         toast.textContent = message;
@@ -781,7 +839,7 @@
                 documentList.append(empty);
                 return;
             }
-            documents.forEach(document => documentList.append(createDocumentRow(document)));
+            documentList.append(createDocumentRow(documents[0]));
         } catch (error) {
             documentCount.textContent = "!";
             documentList.replaceChildren();
@@ -789,6 +847,29 @@
             message.className = "side-empty";
             message.textContent = "Could not load the document library.";
             documentList.append(message);
+            showToast(error.message, true);
+        }
+    }
+
+    async function loadWorkspace() {
+        try {
+            const session = await readResponse(await fetch("/api/session"));
+            workspaceRole = session.role;
+            adminToggle.hidden = workspaceRole === "ADMIN";
+            adminLogout.hidden = workspaceRole !== "ADMIN";
+            if (workspaceRole === "PUBLIC") {
+                workspaceStatus.textContent =
+                    `Public demo · ${session.documentCount}/3 files · expires after 24h idle`;
+                uploadPolicy.textContent =
+                    "Public limit: 3 files per workspace · 10 MB each · deleted after 24 hours idle.";
+            } else {
+                workspaceStatus.textContent = "Admin workspace · private, persistent library";
+                uploadPolicy.textContent =
+                    "Admin workspace · no file-count limit · 10 MB each.";
+            }
+            await loadDocuments();
+        } catch (error) {
+            workspaceStatus.textContent = "Workspace unavailable";
             showToast(error.message, true);
         }
     }
@@ -958,7 +1039,7 @@
                 }
             }
 
-            if (indexedCount > 0) await loadDocuments();
+            if (indexedCount > 0) await loadWorkspace();
 
             const summary = `${indexedCount} of ${selectedFiles.length} files indexed.`;
             showToast(
@@ -1021,7 +1102,50 @@
         button.addEventListener("click", () => askQuestion(button.textContent));
     });
 
-    loadDocuments();
+    adminToggle.addEventListener("click", () => {
+        adminLoginForm.hidden = !adminLoginForm.hidden;
+        if (!adminLoginForm.hidden) adminUsername.focus();
+    });
+
+    adminLoginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const submitButton = document.getElementById("admin-submit");
+        submitButton.disabled = true;
+        try {
+            await readResponse(await fetch("/api/admin/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify({
+                    username: adminUsername.value,
+                    password: adminPassword.value
+                })
+            }));
+            adminLoginForm.reset();
+            adminLoginForm.hidden = true;
+            await loadWorkspace();
+            showToast("Signed in to the Admin workspace.");
+        } catch (error) {
+            showToast(error.message, true);
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+
+    adminLogout.addEventListener("click", async () => {
+        adminLogout.disabled = true;
+        try {
+            await readResponse(await fetch("/api/admin/logout", { method: "POST" }));
+            await loadWorkspace();
+            showToast("Signed out. You are now in a private public-demo workspace.");
+        } catch (error) {
+            showToast(error.message, true);
+        } finally {
+            adminLogout.disabled = false;
+        }
+    });
+
+    window.setInterval(clearChatHistory, 60 * 60 * 1000);
+    loadWorkspace();
 </script>
 </body>
 </html>

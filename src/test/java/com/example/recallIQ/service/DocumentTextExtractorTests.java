@@ -34,6 +34,28 @@ class DocumentTextExtractorTests {
         assertEquals("Kafka offsets\nConsumer groups", extracted);
     }
 
+    @Test
+    void extractsTextWhenOdtUsesDifferentNamespacePrefixes()
+            throws IOException {
+
+        String contentXml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <o:document-content
+                    xmlns:o="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+                    xmlns:t="urn:oasis:names:tc:opendocument:xmlns:text:1.0">
+                  <o:body><o:text>
+                    <t:p>RecallIQ <t:s t:c="2"/>test</t:p>
+                  </o:text></o:body>
+                </o:document-content>
+                """;
+
+        byte[] odtBytes = createOdt(contentXml);
+        String extracted = new DocumentTextExtractor()
+                .extract(odtBytes, "alternate-prefixes.odt");
+
+        assertEquals("RecallIQ   test", extracted);
+    }
+
     private byte[] createOdt(String contentXml) throws IOException {
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
