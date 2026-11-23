@@ -149,8 +149,8 @@ public class DocumentIngestionService {
                     workspace.id());
             if (documentCount >= WorkspaceService.PUBLIC_MAX_FILES) {
                 throw new WorkspaceLimitException(
-                        "You are exceeding the permitted limit for your role. "
-                        + "Public workspaces allow a maximum of 3 files.");
+                        "This demo workspace has reached its 3-file limit. "
+                        + "Sign in as Admin to upload files to your private library.");
             }
         }
     }

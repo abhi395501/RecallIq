@@ -49,7 +49,10 @@ class DocumentIngestionServiceTests {
                 WorkspaceLimitException.class,
                 () -> service.ingest(file, workspace));
 
-        assertTrue(exception.getMessage().contains("maximum of 3 files"));
+        assertEquals(
+                "This demo workspace has reached its 3-file limit. "
+                        + "Sign in as Admin to upload files to your private library.",
+                exception.getMessage());
         verify(jdbcTemplate).queryForObject(
                 anyString(), eq(Long.class), eq(workspaceId));
         verifyNoInteractions(textExtractor, textChunker, vectorStore);

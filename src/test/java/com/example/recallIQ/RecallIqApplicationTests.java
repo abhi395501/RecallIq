@@ -205,8 +205,8 @@ class RecallIqApplicationTests {
 							.cookie(sessionCookie(workspaceToken)))
 					.andExpect(status().isForbidden())
 					.andExpect(jsonPath("$.error")
-							.value(org.hamcrest.Matchers.containsString(
-									"permitted limit for your role")));
+							.value("This demo workspace has reached its 3-file limit. "
+									+ "Sign in as Admin to upload files to your private library."));
 
 			mockMvc.perform(multipart("/api/documents")
 							.file(new MockMultipartFile(

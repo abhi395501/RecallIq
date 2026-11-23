@@ -44,16 +44,20 @@
         .app-shell {
             display: grid;
             grid-template-columns: 286px minmax(0, 1fr);
+            height: 100vh;
+            height: 100dvh;
             min-height: 100vh;
+            overflow: hidden;
         }
 
         .sidebar {
             display: flex;
             flex-direction: column;
-            min-height: 100vh;
+            min-height: 0;
             padding: 25px 19px 18px;
             background: var(--pine);
             color: #f4f6eb;
+            overflow-y: auto;
         }
 
         .brand {
@@ -215,8 +219,10 @@
         .main-panel {
             display: flex;
             min-width: 0;
-            min-height: 100vh;
+            min-height: 0;
+            height: 100%;
             flex-direction: column;
+            overflow: hidden;
             background-image: radial-gradient(#dce1d9 0.65px, transparent 0.65px);
             background-position: 17px 16px;
             background-size: 22px 22px;
@@ -284,7 +290,8 @@
             flex: 1;
             flex-direction: column;
             align-self: center;
-            padding: 47px 48px 28px;
+            min-height: 0;
+            padding: clamp(18px, 4vh, 42px) 48px 22px;
         }
 
         .page-kicker {
@@ -324,7 +331,7 @@
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-            margin-top: 26px;
+            margin-top: clamp(12px, 2.5vh, 24px);
         }
 
         .suggestion {
@@ -341,8 +348,9 @@
 
         .answer-area {
             flex: 1;
-            min-height: 300px;
-            margin: 34px 0 20px;
+            min-height: 0;
+            margin: clamp(12px, 2.5vh, 24px) 0 16px;
+            overflow-y: auto;
         }
 
         .empty-state {
@@ -529,6 +537,7 @@
         @keyframes spin { to { transform: rotate(360deg); } }
 
         .composer {
+            flex: 0 0 auto;
             padding: 11px;
             border: 1px solid #cbd4ca;
             border-radius: 7px;
@@ -588,6 +597,9 @@
             bottom: 20px;
             z-index: 5;
             max-width: min(410px, calc(100vw - 32px));
+            max-height: 35vh;
+            overflow-y: auto;
+            overflow-wrap: anywhere;
             padding: 12px 16px;
             border: 1px solid #cbd8ce;
             border-radius: 5px;
@@ -613,7 +625,13 @@
         }
 
         @media (max-width: 680px) {
-            .app-shell { display: block; }
+            .app-shell {
+                display: block;
+                height: auto;
+                min-height: 100vh;
+                min-height: 100dvh;
+                overflow: visible;
+            }
             .sidebar { min-height: 0; padding: 14px 16px; }
             .brand { padding: 0 2px 13px; }
             .side-section { margin-top: 14px; }
@@ -624,15 +642,24 @@
             .workspace-controls { max-width: 72%; gap: 5px; font-size: 9px; }
             .admin-login-form { justify-content: flex-end; }
             .admin-login-form input { width: 105px; }
-            .workspace { min-height: 70vh; padding: 29px 18px 20px; }
+            .main-panel { height: auto; min-height: 0; overflow: visible; }
+            .workspace { min-height: 70vh; padding: 24px 18px 170px; }
             h1 { font-size: 28px; }
             .intro-row { align-items: flex-start; flex-direction: column; gap: 12px; }
-            .suggestions { margin-top: 19px; }
-            .answer-area { min-height: 220px; margin-top: 24px; }
+            .suggestions { margin-top: 15px; }
+            .answer-area { min-height: 170px; margin-top: 18px; overflow: visible; }
             .empty-state { min-height: 210px; padding: 20px; }
             .answer-content { padding: 18px; font-size: 12px; }
             .question-bubble { max-width: 92%; }
             .composer-note { max-width: 54%; line-height: 1.4; }
+            .composer {
+                position: fixed;
+                right: 12px;
+                bottom: max(12px, env(safe-area-inset-bottom));
+                left: 12px;
+                z-index: 4;
+                box-shadow: 0 8px 25px rgb(25 48 34 / 16%);
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -699,16 +726,16 @@
             </div>
 
             <div class="suggestions" aria-label="Suggested questions">
-                <button class="suggestion" type="button">Kafka consumer offsets</button>
-                <button class="suggestion" type="button">Kafka error handling</button>
-                <button class="suggestion" type="button">Kafka scaling and partitions</button>
+                <button class="suggestion" type="button">Summarize the key points</button>
+                <button class="suggestion" type="button">What are the main takeaways?</button>
+                <button class="suggestion" type="button">Find action items or recommendations</button>
             </div>
 
             <section class="answer-area" id="answer-area" aria-live="polite">
                 <div class="empty-state" id="empty-state">
                     <div class="empty-mark" aria-hidden="true">?</div>
                     <h2>What should we look up?</h2>
-                    <p>Kafka topics, interview notes, or a detail from any indexed file.</p>
+                    <p>Upload a file, then ask for a summary, a specific detail, or action items.</p>
                 </div>
             </section>
 
@@ -1041,9 +1068,17 @@
 
             if (indexedCount > 0) await loadWorkspace();
 
-            const summary = `${indexedCount} of ${selectedFiles.length} files indexed.`;
+            const summary = indexedCount === selectedFiles.length
+                ? `${indexedCount} ${indexedCount === 1 ? "file" : "files"} indexed.`
+                : `${indexedCount} of ${selectedFiles.length} files indexed.`;
+            const firstFailure = failures[0];
+            const remainingFailures = failures.length - 1;
             showToast(
-                failures.length ? `${summary} ${failures.join("; ")}` : summary,
+                firstFailure
+                    ? `${summary} ${firstFailure}${remainingFailures > 0
+                        ? ` (+${remainingFailures} more files not uploaded)`
+                        : ""}`
+                    : summary,
                 failures.length > 0
             );
         } finally {
