@@ -327,9 +327,73 @@
             white-space: nowrap;
         }
 
+        .quick-start {
+            margin-top: 20px;
+            padding: 14px 16px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: rgb(255 254 250 / 82%);
+        }
+
+        .quick-start-heading {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .quick-start-heading strong { color: var(--pine); font-size: 12px; }
+        .quick-start-heading span { color: var(--muted); font-size: 11px; }
+
+        .quick-start-steps {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 13px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .quick-start-steps li {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            color: var(--muted);
+            font-size: 10px;
+            line-height: 1.5;
+        }
+
+        .step-number {
+            display: grid;
+            flex: 0 0 22px;
+            height: 22px;
+            place-items: center;
+            border-radius: 50%;
+            background: #edf2e8;
+            color: var(--moss);
+            font-family: var(--mono);
+            font-size: 9px;
+            font-weight: 500;
+        }
+
+        .quick-start-steps strong {
+            display: block;
+            margin-bottom: 2px;
+            color: var(--ink);
+            font-size: 10px;
+        }
+
+        .example-heading {
+            align-self: center;
+            margin-right: 2px;
+            color: var(--muted);
+            font-size: 10px;
+        }
+
         .suggestions {
             display: flex;
             flex-wrap: wrap;
+            align-items: center;
             gap: 8px;
             margin-top: clamp(12px, 2.5vh, 24px);
         }
@@ -345,6 +409,10 @@
         }
 
         .suggestion:hover { border-color: var(--moss); background: var(--white); }
+        .suggestion:disabled {
+            cursor: not-allowed;
+            opacity: .58;
+        }
 
         .answer-area {
             flex: 1;
@@ -378,6 +446,27 @@
 
         .empty-state h2 { margin: 17px 0 5px; color: var(--pine); font-size: 16px; font-weight: 600; }
         .empty-state p { max-width: 380px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+
+        .first-upload {
+            margin-top: 15px;
+            padding: 9px 13px;
+            border: 0;
+            border-radius: 4px;
+            background: var(--pine);
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .first-upload:hover { background: var(--moss); }
+        .first-upload[hidden] { display: none; }
+
+        .empty-state .privacy-note {
+            max-width: 440px;
+            margin-top: 12px;
+            color: #78827c;
+            font-size: 10px;
+        }
 
         .conversation { animation: enter 260ms ease both; }
 
@@ -646,6 +735,8 @@
             .workspace { min-height: 70vh; padding: 24px 18px 170px; }
             h1 { font-size: 28px; }
             .intro-row { align-items: flex-start; flex-direction: column; gap: 12px; }
+            .quick-start { margin-top: 16px; padding: 13px; }
+            .quick-start-steps { grid-template-columns: 1fr; gap: 10px; }
             .suggestions { margin-top: 15px; }
             .answer-area { min-height: 170px; margin-top: 18px; overflow: visible; }
             .empty-state { min-height: 210px; padding: 20px; }
@@ -725,26 +816,50 @@
                 <div class="model-label">GROUNDED IN YOUR DOCUMENTS</div>
             </div>
 
+            <section class="quick-start" aria-label="How to use RecallIQ">
+                <div class="quick-start-heading">
+                    <strong>New here?</strong>
+                    <span>Get started in three steps</span>
+                </div>
+                <ol class="quick-start-steps">
+                    <li>
+                        <span class="step-number" aria-hidden="true">1</span>
+                        <span><strong>Add a document</strong>Upload a PDF, DOCX, ODT, TXT, or Markdown file (up to 10 MB).</span>
+                    </li>
+                    <li>
+                        <span class="step-number" aria-hidden="true">2</span>
+                        <span><strong>Ask in your own words</strong>Type a question or try one of the examples below.</span>
+                    </li>
+                    <li>
+                        <span class="step-number" aria-hidden="true">3</span>
+                        <span><strong>Check the sources</strong>Answers include citations to the passages used.</span>
+                    </li>
+                </ol>
+            </section>
+
             <div class="suggestions" aria-label="Suggested questions">
-                <button class="suggestion" type="button">Summarize the key points</button>
-                <button class="suggestion" type="button">What are the main takeaways?</button>
-                <button class="suggestion" type="button">Find action items or recommendations</button>
+                <span class="example-heading">Example questions</span>
+                <button class="suggestion" type="button" disabled>Summarize the key points</button>
+                <button class="suggestion" type="button" disabled>Explain a topic from this file</button>
+                <button class="suggestion" type="button" disabled>Find steps or action items</button>
             </div>
 
             <section class="answer-area" id="answer-area" aria-live="polite">
                 <div class="empty-state" id="empty-state">
                     <div class="empty-mark" aria-hidden="true">?</div>
-                    <h2>What should we look up?</h2>
-                    <p>Upload a file, then ask for a summary, a specific detail, or action items.</p>
+                    <h2 id="empty-title">Add a document to get started</h2>
+                    <p id="empty-description">Choose a file from the library panel. RecallIQ will index its readable text so you can ask questions about it.</p>
+                    <button class="first-upload" id="first-upload" type="button">Choose a document</button>
+                    <p class="privacy-note" id="privacy-note">Public demo: files are removed after 24 hours of inactivity. Please don’t upload sensitive or confidential information.</p>
                 </div>
             </section>
 
             <form class="composer" id="question-form">
                 <label class="sr-only" for="question-input">Question</label>
-                <textarea id="question-input" maxlength="4000" placeholder="Ask about a topic in your documents..." required></textarea>
+                <textarea id="question-input" maxlength="4000" placeholder="Upload a document before asking a question..." required disabled></textarea>
                 <div class="composer-actions">
-                    <span class="composer-note">Answers cite the file passages they use</span>
-                    <button class="ask-button" id="ask-button" type="submit">Ask <span aria-hidden="true">&#8594;</span></button>
+                    <span class="composer-note" id="composer-note">Upload a document to start</span>
+                    <button class="ask-button" id="ask-button" type="submit" disabled>Ask <span aria-hidden="true">&#8594;</span></button>
                 </div>
             </form>
         </section>
@@ -778,6 +893,7 @@
     const askButton = document.getElementById("ask-button");
     const answerArea = document.getElementById("answer-area");
     const initialEmptyState = document.getElementById("empty-state").cloneNode(true);
+    const composerNote = document.getElementById("composer-note");
     const toast = document.getElementById("toast");
     const workspaceStatus = document.getElementById("workspace-status");
     const uploadPolicy = document.getElementById("upload-policy");
@@ -788,6 +904,44 @@
     const adminPassword = document.getElementById("admin-password");
     let toastTimer;
     let workspaceRole = "PUBLIC";
+    let indexedDocumentCount = 0;
+
+    function updateGettingStarted(documentCount) {
+        indexedDocumentCount = documentCount;
+        const hasDocuments = documentCount > 0;
+        const title = initialEmptyState.querySelector("#empty-title");
+        const description = initialEmptyState.querySelector("#empty-description");
+        const uploadButton = initialEmptyState.querySelector("#first-upload");
+        const privacyNote = initialEmptyState.querySelector("#privacy-note");
+
+        title.textContent = hasDocuments
+            ? "Your library is ready"
+            : "Add a document to get started";
+        description.textContent = hasDocuments
+            ? "Ask a question below or choose an example above. RecallIQ will search your uploaded files and show the passages behind its answer."
+            : "Choose a file from the library panel. RecallIQ will index its readable text so you can ask questions about it.";
+        uploadButton.hidden = hasDocuments;
+        privacyNote.textContent = workspaceRole === "PUBLIC"
+            ? "Public demo: files are removed after 24 hours of inactivity. Please don’t upload sensitive or confidential information."
+            : "Your Admin library is private and persistent.";
+
+        questionInput.disabled = !hasDocuments;
+        questionInput.placeholder = hasDocuments
+            ? "Ask a question about your uploaded documents..."
+            : "Upload a document before asking a question...";
+        askButton.disabled = !hasDocuments;
+        composerNote.textContent = hasDocuments
+            ? "Answers cite the file passages they use"
+            : "Upload a document to start";
+        document.querySelectorAll(".suggestion").forEach(button => {
+            button.disabled = !hasDocuments;
+        });
+
+        const emptyState = answerArea.querySelector("#empty-state");
+        if (emptyState) {
+            emptyState.replaceWith(initialEmptyState.cloneNode(true));
+        }
+    }
 
     function clearChatHistory() {
         answerArea.replaceChildren(initialEmptyState.cloneNode(true));
@@ -859,6 +1013,7 @@
             const documents = await readResponse(await fetch("/api/documents"));
             documentCount.textContent = String(documents.length);
             documentList.replaceChildren();
+            updateGettingStarted(documents.length);
             if (documents.length === 0) {
                 const empty = document.createElement("div");
                 empty.className = "side-empty";
@@ -1092,6 +1247,10 @@
     async function askQuestion(question) {
         const trimmed = question.trim();
         if (!trimmed) return;
+        if (indexedDocumentCount === 0) {
+            showToast("Upload a document before asking a question.", true);
+            return;
+        }
         askButton.disabled = true;
         askButton.innerHTML = 'Searching <span class="loader" aria-hidden="true"></span>';
         showAnswer(trimmed, "", true);
@@ -1107,10 +1266,14 @@
             showAnswer(trimmed, `**Request failed.** ${error.message}`);
             showToast(error.message, true);
         } finally {
-            askButton.disabled = false;
+            askButton.disabled = indexedDocumentCount === 0;
             askButton.innerHTML = 'Ask <span aria-hidden="true">&#8594;</span>';
         }
     }
+
+    answerArea.addEventListener("click", event => {
+        if (event.target.closest("#first-upload")) chooseFileButton.click();
+    });
 
     chooseFileButton.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", event => uploadFiles(event.target.files));
