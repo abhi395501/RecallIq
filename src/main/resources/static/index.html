@@ -447,20 +447,6 @@
         .empty-state h2 { margin: 17px 0 5px; color: var(--pine); font-size: 16px; font-weight: 600; }
         .empty-state p { max-width: 380px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
 
-        .first-upload {
-            margin-top: 15px;
-            padding: 9px 13px;
-            border: 0;
-            border-radius: 4px;
-            background: var(--pine);
-            color: white;
-            font-size: 11px;
-            font-weight: 600;
-        }
-
-        .first-upload:hover { background: var(--moss); }
-        .first-upload[hidden] { display: none; }
-
         .empty-state .privacy-note {
             max-width: 440px;
             margin-top: 12px;
@@ -848,8 +834,7 @@
                 <div class="empty-state" id="empty-state">
                     <div class="empty-mark" aria-hidden="true">?</div>
                     <h2 id="empty-title">Add a document to get started</h2>
-                    <p id="empty-description">Choose a file from the library panel. RecallIQ will index its readable text so you can ask questions about it.</p>
-                    <button class="first-upload" id="first-upload" type="button">Choose a document</button>
+                    <p id="empty-description">Use “Choose files” in the Document library panel, or drop a file there. RecallIQ will index its readable text so you can ask questions about it.</p>
                     <p class="privacy-note" id="privacy-note">Public demo: files are removed after 24 hours of inactivity. Please don’t upload sensitive or confidential information.</p>
                 </div>
             </section>
@@ -911,7 +896,6 @@
         const hasDocuments = documentCount > 0;
         const title = initialEmptyState.querySelector("#empty-title");
         const description = initialEmptyState.querySelector("#empty-description");
-        const uploadButton = initialEmptyState.querySelector("#first-upload");
         const privacyNote = initialEmptyState.querySelector("#privacy-note");
 
         title.textContent = hasDocuments
@@ -919,8 +903,7 @@
             : "Add a document to get started";
         description.textContent = hasDocuments
             ? "Ask a question below or choose an example above. RecallIQ will search your uploaded files and show the passages behind its answer."
-            : "Choose a file from the library panel. RecallIQ will index its readable text so you can ask questions about it.";
-        uploadButton.hidden = hasDocuments;
+            : "Use “Choose files” in the Document library panel, or drop a file there. RecallIQ will index its readable text so you can ask questions about it.";
         privacyNote.textContent = workspaceRole === "PUBLIC"
             ? "Public demo: files are removed after 24 hours of inactivity. Please don’t upload sensitive or confidential information."
             : "Your Admin library is private and persistent.";
@@ -1270,10 +1253,6 @@
             askButton.innerHTML = 'Ask <span aria-hidden="true">&#8594;</span>';
         }
     }
-
-    answerArea.addEventListener("click", event => {
-        if (event.target.closest("#first-upload")) chooseFileButton.click();
-    });
 
     chooseFileButton.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", event => uploadFiles(event.target.files));
